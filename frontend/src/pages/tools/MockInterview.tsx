@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Users, Play, Clock, Target, Award, TrendingUp, CheckCircle2, AlertCircle, Lightbulb, BookOpen, BarChart3 } from 'lucide-react'
 import axios from 'axios'
+import config from '../../config'
 
 interface Question {
   question: string
@@ -86,7 +87,7 @@ export default function MockInterview() {
     
     // Fetch available roles and types
     Promise.all([
-      axios.get('http://localhost:8000/api/mock-interview/roles')
+      axios.get(`${config.endpoints.mockInterview}/roles`)
         .then(res => {
           setRoles(res.data.roles || [])
         })
@@ -97,7 +98,7 @@ export default function MockInterview() {
           setRoles(['Software Engineer', 'Data Scientist', 'Product Manager', 'DevOps Engineer', 'Full Stack Developer'])
         }),
       
-      axios.get('http://localhost:8000/api/mock-interview/interview-types')
+      axios.get(`${config.endpoints.mockInterview}/interview-types`)
         .then(res => {
           setInterviewTypes(res.data.types || [])
         })
@@ -123,7 +124,7 @@ export default function MockInterview() {
 
     setLoading(true)
     try {
-      const response = await axios.post('http://localhost:8000/api/mock-interview/start', {
+      const response = await axios.post(`${config.endpoints.mockInterview}/start`, {
         role,
         interview_type: interviewType,
         difficulty,
@@ -171,7 +172,7 @@ export default function MockInterview() {
   const finishInterview = async (finalAnswers: Answer[]) => {
     setLoading(true)
     try {
-      const response = await axios.post('http://localhost:8000/api/mock-interview/evaluate', {
+      const response = await axios.post(`${config.endpoints.mockInterview}/evaluate`, {
         session_id: sessionId,
         responses: finalAnswers
       })

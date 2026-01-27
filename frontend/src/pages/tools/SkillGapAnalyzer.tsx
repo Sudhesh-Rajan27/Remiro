@@ -4,15 +4,15 @@ import axios from 'axios'
 import config from '../../config'
 
 interface SkillGapResult {
-  role: string
-  overall_readiness_score: number
-  skill_coverage_percentage: number
-  summary: {
-    strengths: string[]
-    critical_gaps: string[]
-    quick_wins: string[]
+  role?: string
+  overall_readiness_score?: number
+  skill_coverage_percentage?: number
+  summary?: {
+    strengths?: string[]
+    critical_gaps?: string[]
+    quick_wins?: string[]
   }
-  skill_gap_analysis: {
+  skill_gap_analysis?: {
     skill: string
     required_level: number | string
     current_level: number | string
@@ -22,19 +22,19 @@ interface SkillGapResult {
     confidence: string
     evidence_sources: string[]
   }[]
-  recommendations: {
+  recommendations?: {
     skill: string
     priority: string
-    recommended_actions: {
+    recommended_actions?: {
       type: string
       description: string
       estimated_effort: string
     }[]
   }[]
-  explainability_notes: {
-    assumptions: string[]
-    data_gaps: string[]
-    agent_contributions: Record<string, string>
+  explainability_notes?: {
+    assumptions?: string[]
+    data_gaps?: string[]
+    agent_contributions?: Record<string, string>
   }
   error?: string
   message?: string
@@ -180,29 +180,29 @@ export default function SkillGapAnalyzer() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="bg-gradient-to-br from-indigo-900/40 to-indigo-800/20 border border-indigo-500/30 rounded-2xl p-6 text-center">
               <p className="text-slate-300 text-sm font-medium mb-1">Overall Readiness</p>
-              <div className="text-5xl font-black text-indigo-400 mb-2">{result.overall_readiness_score}%</div>
+              <div className="text-5xl font-black text-indigo-400 mb-2">{result.overall_readiness_score ?? 0}%</div>
               <div className="w-full bg-slate-700 h-2 rounded-full overflow-hidden">
                 <div 
                   className="bg-indigo-500 h-full transition-all duration-1000" 
-                  style={{ width: `${result.overall_readiness_score}%` }}
+                  style={{ width: `${result.overall_readiness_score ?? 0}%` }}
                 ></div>
               </div>
             </div>
 
             <div className="bg-gradient-to-br from-emerald-900/40 to-emerald-800/20 border border-emerald-500/30 rounded-2xl p-6 text-center">
               <p className="text-slate-300 text-sm font-medium mb-1">Skill Coverage</p>
-              <div className="text-5xl font-black text-emerald-400 mb-2">{result.skill_coverage_percentage}%</div>
+              <div className="text-5xl font-black text-emerald-400 mb-2">{result.skill_coverage_percentage ?? 0}%</div>
               <div className="w-full bg-slate-700 h-2 rounded-full overflow-hidden">
                 <div 
                   className="bg-emerald-500 h-full transition-all duration-1000" 
-                  style={{ width: `${result.skill_coverage_percentage}%` }}
+                  style={{ width: `${result.skill_coverage_percentage ?? 0}%` }}
                 ></div>
               </div>
             </div>
 
             <div className="bg-gradient-to-br from-red-900/40 to-red-800/20 border border-red-500/30 rounded-2xl p-6 text-center">
               <p className="text-slate-300 text-sm font-medium mb-1">Critical Gaps</p>
-              <div className="text-5xl font-black text-red-500 mb-2">{result.summary.critical_gaps.length}</div>
+              <div className="text-5xl font-black text-red-500 mb-2">{result.summary?.critical_gaps?.length ?? 0}</div>
               <p className="text-xs text-red-300">Blocking roles requirements</p>
             </div>
           </div>
@@ -228,7 +228,7 @@ export default function SkillGapAnalyzer() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-700">
-                      {result.skill_gap_analysis.map((gap, i) => (
+                      {(result.skill_gap_analysis || []).map((gap, i) => (
                         <tr key={i} className="hover:bg-slate-700/30 transition-colors">
                           <td className="px-6 py-4 font-medium text-white">{gap.skill}</td>
                           <td className="px-6 py-4 text-center">
@@ -266,30 +266,36 @@ export default function SkillGapAnalyzer() {
               </div>
 
               {/* Explainability Notes */}
-              <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-6">
-                <h3 className="font-bold text-white mb-4 flex items-center gap-2 text-sm uppercase tracking-wider text-slate-400">
-                  <AlertCircle className="w-4 h-4" />
-                  Reasoning & Methodology
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
-                  <div>
-                    <h4 className="text-indigo-400 font-semibold mb-2">Assumptions Made</h4>
-                    <ul className="list-disc list-inside space-y-1 text-slate-300">
-                      {result.explainability_notes.assumptions.map((note, i) => (
-                        <li key={i}>{note}</li>
-                      ))}
-                    </ul>
-                  </div>
-                  <div>
-                    <h4 className="text-red-400 font-semibold mb-2">Data Gaps Identified</h4>
-                    <ul className="list-disc list-inside space-y-1 text-slate-300">
-                      {result.explainability_notes.data_gaps.map((note, i) => (
-                        <li key={i}>{note}</li>
-                      ))}
-                    </ul>
+              {result.explainability_notes && (
+                <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-6">
+                  <h3 className="font-bold text-white mb-4 flex items-center gap-2 text-sm uppercase tracking-wider text-slate-400">
+                    <AlertCircle className="w-4 h-4" />
+                    Reasoning & Methodology
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
+                    {result.explainability_notes.assumptions && result.explainability_notes.assumptions.length > 0 && (
+                      <div>
+                        <h4 className="text-indigo-400 font-semibold mb-2">Assumptions Made</h4>
+                        <ul className="list-disc list-inside space-y-1 text-slate-300">
+                          {result.explainability_notes.assumptions.map((note, i) => (
+                            <li key={i}>{note}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    {result.explainability_notes.data_gaps && result.explainability_notes.data_gaps.length > 0 && (
+                      <div>
+                        <h4 className="text-red-400 font-semibold mb-2">Data Gaps Identified</h4>
+                        <ul className="list-disc list-inside space-y-1 text-slate-300">
+                          {result.explainability_notes.data_gaps.map((note, i) => (
+                            <li key={i}>{note}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
                   </div>
                 </div>
-              </div>
+              )}
             </div>
 
             {/* Recommendations Sidebar */}
@@ -300,7 +306,7 @@ export default function SkillGapAnalyzer() {
                   Upskilling Path
                 </h3>
                 <div className="space-y-4">
-                  {result.recommendations.map((rec, i) => (
+                  {(result.recommendations || []).map((rec, i) => (
                     <div key={i} className="bg-slate-900/50 rounded-lg p-4 border-l-4 border-indigo-500">
                       <div className="flex justify-between items-start mb-3">
                         <h4 className="font-bold text-white">{rec.skill}</h4>
@@ -311,7 +317,7 @@ export default function SkillGapAnalyzer() {
                         </span>
                       </div>
                       <div className="space-y-3">
-                        {rec.recommended_actions.map((action, j) => (
+                        {(rec.recommended_actions || []).map((action, j) => (
                           <div key={j} className="text-sm">
                             <div className="flex items-center gap-2 text-slate-300 font-medium">
                               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
@@ -331,34 +337,38 @@ export default function SkillGapAnalyzer() {
               </div>
 
               {/* Strengths / Quick Wins */}
-              <div className="bg-indigo-900/20 border border-indigo-500/20 rounded-xl p-6">
-                <h3 className="font-bold text-white mb-3 flex items-center gap-2">
-                  <CheckCircle2 className="w-5 h-5 text-indigo-400" />
-                  Existing Strengths
-                </h3>
-                <div className="flex flex-wrap gap-2">
-                  {result.summary.strengths.map((s, i) => (
-                    <span key={i} className="text-xs bg-indigo-500/20 text-indigo-300 px-2.5 py-1 rounded-full border border-indigo-500/30">
-                      {s}
-                    </span>
-                  ))}
+              {result.summary?.strengths && result.summary.strengths.length > 0 && (
+                <div className="bg-indigo-900/20 border border-indigo-500/20 rounded-xl p-6">
+                  <h3 className="font-bold text-white mb-3 flex items-center gap-2">
+                    <CheckCircle2 className="w-5 h-5 text-indigo-400" />
+                    Existing Strengths
+                  </h3>
+                  <div className="flex flex-wrap gap-2">
+                    {result.summary.strengths.map((s, i) => (
+                      <span key={i} className="text-xs bg-indigo-500/20 text-indigo-300 px-2.5 py-1 rounded-full border border-indigo-500/30">
+                        {s}
+                      </span>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
 
-              <div className="bg-emerald-900/20 border border-emerald-500/20 rounded-xl p-6">
-                <h3 className="font-bold text-white mb-3 flex items-center gap-2 text-sm">
-                  <TrendingUp className="w-4 h-4 text-emerald-400" />
-                  Quick Upskill Wins
-                </h3>
-                <div className="space-y-2">
-                  {result.summary.quick_wins.map((w, i) => (
-                    <div key={i} className="flex items-center gap-2 text-sm text-emerald-300">
-                      <ChevronRight className="w-4 h-4" />
-                      {w}
-                    </div>
-                  ))}
+              {result.summary?.quick_wins && result.summary.quick_wins.length > 0 && (
+                <div className="bg-emerald-900/20 border border-emerald-500/20 rounded-xl p-6">
+                  <h3 className="font-bold text-white mb-3 flex items-center gap-2 text-sm">
+                    <TrendingUp className="w-4 h-4 text-emerald-400" />
+                    Quick Upskill Wins
+                  </h3>
+                  <div className="space-y-2">
+                    {result.summary.quick_wins.map((w, i) => (
+                      <div key={i} className="flex items-center gap-2 text-sm text-emerald-300">
+                        <ChevronRight className="w-4 h-4" />
+                        {w}
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           </div>
         </div>

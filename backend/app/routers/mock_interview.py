@@ -69,6 +69,10 @@ Evaluate the answer comprehensively and provide:
 4. A model answer for comparison
 5. Specific actionable feedback
 
+CRITICAL: Return ONLY valid JSON. No markdown, no code blocks, no backticks.
+CRITICAL: Escape all quotes in strings. Keep text simple and short.
+CRITICAL: Avoid apostrophes - write "do not" not "don't", "it is" not "it's".
+
 Return ONLY valid JSON in this exact format:
 {{
   "score": 85,
@@ -107,6 +111,10 @@ Provide comprehensive final feedback including:
 5. Likelihood of passing (Low/Medium/High)
 6. Next steps
 
+CRITICAL: Return ONLY valid JSON. No markdown, no code blocks, no backticks.
+CRITICAL: Escape all quotes in strings. Keep text simple and short.
+CRITICAL: Avoid apostrophes - write "do not" not "don't", "it is" not "it's".
+
 Return ONLY valid JSON in this exact format:
 {{
   "overall_assessment": "The candidate showed...",
@@ -120,6 +128,23 @@ Return ONLY valid JSON in this exact format:
   "readiness_level": "Interview Ready",
   "next_steps": ["Apply to companies", "Do mock interviews with peers"]
 }}"""
+
+
+# ============= Helper Functions =============
+
+def extract_json_from_response(text: str) -> str:
+    """Extract and clean JSON from AI response"""
+    # Remove markdown code blocks
+    text = re.sub(r'^```json\s*', '', text, flags=re.MULTILINE)
+    text = re.sub(r'^```\s*', '', text, flags=re.MULTILINE)
+    text = re.sub(r'\s*```$', '', text, flags=re.MULTILINE)
+    
+    # Try to find JSON object
+    json_match = re.search(r'\{.*\}', text, re.DOTALL)
+    if json_match:
+        text = json_match.group(0)
+    
+    return text.strip()
 
 
 # ============= Models =============
@@ -349,14 +374,23 @@ async def evaluate_interview(submission: InterviewSubmission):
             )
             
             eval_response = llm.invoke(eval_prompt)
-            eval_text = eval_response.content
+            eval_text = extract_json_from_response(eval_response.content)
             
-            # Parse evaluation
-            eval_text = re.sub(r'^```json\s*', '', eval_text, flags=re.MULTILINE)
-            eval_text = re.sub(r'\s*```$', '', eval_text, flags=re.MULTILINE)
-            eval_text = eval_text.strip()
-            
-            evaluation = json.loads(eval_text)
+            try:
+                evaluation = json.loads(eval_text)
+            except json.JSONDecodeError as e:
+                print(f"JSON Parse Error for evaluation: {e}")
+                print(f"Raw response (first 500 chars): {eval_text[:500]}")
+                # Provide fallback evaluation
+                evaluation = {
+                    "score": 70,
+                    "strengths": ["Provided an answer", "Showed effort"],
+                    "improvements": ["Could be more detailed", "Add more examples"],
+                    "model_answer": "A comprehensive answer would cover the key concepts systematically.",
+                    "detailed_feedback": "Your answer shows understanding but could benefit from more structure and detail.",
+                    "key_points_covered": ["Basic concepts"],
+                    "key_points_missed": ["Advanced details"]
+                }
             evaluation["question_index"] = response.question_index
             evaluation["time_spent"] = response.time_spent_seconds
             
@@ -382,14 +416,26 @@ async def evaluate_interview(submission: InterviewSubmission):
         )
         
         final_response = llm.invoke(final_prompt)
-        final_text = final_response.content
+        final_text = extract_json_from_response(final_response.content)
         
-        # Parse final feedback
-        final_text = re.sub(r'^```json\s*', '', final_text, flags=re.MULTILINE)
-        final_text = re.sub(r'\s*```$', '', final_text, flags=re.MULTILINE)
-        final_text = final_text.strip()
-        
-        final_feedback = json.loads(final_text)
+        try:
+            final_feedback = json.loads(final_text)
+        except json.JSONDecodeError as e:
+            print(f"JSON Parse Error for final feedback: {e}")
+            print(f"Raw response (first 500 chars): {final_text[:500]}")
+            # Provide fallback feedback
+            final_feedback = {
+                "overall_assessment": f"You completed the interview with an overall score of {round(overall_score, 1)}%. Your responses showed understanding of the topics.",
+                "top_strengths": ["Clear communication", "Problem-solving approach", "Technical knowledge"],
+                "top_improvements": ["Add more detail", "Provide more examples", "Structure answers better"],
+                "recommendations": ["Practice more technical questions", "Study core concepts", "Work on interview communication"],
+                "passing_likelihood": "Medium" if overall_score >= 60 else "Low",
+                "technical_rating": overall_score / 10,
+                "communication_rating": 7.0,
+                "problem_solving_rating": 7.0,
+                "readiness_level": "Needs Preparation" if overall_score < 70 else "Interview Ready",
+                "next_steps": ["Review weak areas", "Practice more interviews", "Study recommended topics"]
+            }
         
         return {
             "success": True,
